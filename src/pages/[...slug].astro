@@ -1,0 +1,167 @@
+---
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, ChevronRight, Copy, FileText,
+  Link, List, PanelLeft, Sparkles, BookOpen, Compass, Braces, Search } from '@lucide/astro';
+import Site from '../layouts/Site.astro';
+import { pages, content } from '../lib/catalog';
+import { href, links, markdownUrl, pinned, revision, repo, site, type Page } from '../lib/source';
+import { renderArticle } from '../lib/markdown';
+import '../styles/docs.css';
+
+export function getStaticPaths() {
+  return pages.map(page => ({ params: { slug: page.slug }, props: { page } }));
+}
+interface Props { page: Page }
+const { page } = Astro.props;
+const area = page.slug.split('/')[0];
+const section = links.find(l => l.href === href(area))!;
+const sectionPages = pages.filter(p => p.slug.split('/')[0] === area);
+const groups = Array.from(new Set(sectionPages.map(p => p.group)));
+const index = sectionPages.findIndex(p => p.slug === page.slug);
+const prev = sectionPages[index-1];
+const next = sectionPages[index+1];
+const mdPath = markdownUrl(page.slug);
+const rendered = renderArticle(content(page), page.slug === 'docs/configuration');
+const first = rendered.toc[0];
+const hideFirst = first?.text === page.title && rendered.html.startsWith('<h2 ');
+const article = hideFirst ? rendered.html.slice(rendered.html.indexOf('</h2>') + 5) : rendered.html;
+const toc = rendered.toc.filter(h => !(hideFirst && h === first) && h.level !== 'h4');
+const source = page.source ? pinned + '/' + page.source : repo + '/tree/' + revision;
+const SectionIcon = ({ docs: BookOpen, guides: Compass, api: Braces, ai: Sparkles })[area]!;
+const context = `Use ${site}${mdPath} as the reference for “${page.title}” in bento-rs. Follow the checkout's own AGENTS.md files and compare the project with revision ${revision.slice(0,8)}. For related guides, see ${site}/llms.txt.`;
+---
+<Site title={page.title + ' · ' + section.title + ' · bento-rs'} description={page.description} markdown={mdPath}>
+  <div class="doc-mobile">
+    <button aria-controls="side" aria-expanded="false"><PanelLeft size={17} /> {section.title} <ChevronDown size={15}/></button>
+    {toc.length > 0 && <button aria-controls="rail" aria-expanded="false"><List size={17} /> On this page</button>}
+  </div>
+  <div class="docs-shell">
+    <nav class="side" id="side" aria-label={section.title}>
+      <div class="side-label"><SectionIcon size={20} />{section.title}</div>
+      {groups.map(group => <div class="side-group">
+        {group !== section.title && <h2>{group}</h2>}
+        {sectionPages.filter(p => p.group === group).map(p =>
+          <a href={href(p.slug)} aria-current={p.slug === page.slug ? 'page' : undefined}>{p.title}</a>
+        )}
+      </div>)}
+      <a class="revision" href={repo + '/tree/' + revision}><span>main</span> {revision.slice(0,8)} <ArrowUpRight size={14}/></a>
+    </nav>
+    <main id="main" class="reader">
+      <div class="doc-tools">
+        <div class="crumb"><a href={section.href}>{section.title}</a>
+          {section.title !== page.group && <><ChevronRight size={14} /> <span>{page.group}</span></>}
+        </div>
+        <div class="page-actions">
+          <button data-markdown={mdPath} title="Copy this page as Markdown"><Copy size={15} />Copy page</button>
+          <details id="copy-menu">
+            <summary aria-label="More page actions"><ChevronDown size={15}/></summary>
+            <div>
+              <a href={mdPath}><FileText size={16}/>View as Markdown</a>
+              <button data-copy={site + mdPath}><Link size={16}/>Copy Markdown URL</button>
+              <button data-copy={context}><Sparkles size={16}/>Copy prompt for AI</button>
+              <a href={source}><ArrowUpRight size={16}/>View source</a>
+            </div>
+          </details>
+        </div>
+      </div>
+      <h1 id={hideFirst ? first.id : undefined}>{page.title}</h1>
+      {page.slug === 'docs/configuration' && <label class="filter"><Search size={17}/><input id="filter-variables" type="search" placeholder="Filter environment variables…" aria-label="Filter environment variables"/></label>}
+      {page.slug === 'ai' && <div class="agent-link"><code>https://bento-rs.dev/llms.txt</code><button data-copy={site + '/llms.txt'} aria-label="Copy llms.txt URL"><Copy size={16}/>Copy URL</button></div>}
+      <article class="prose" data-guide-list={page.slug === 'guides' || undefined} set:html={article}/>
+      <div class="source-note">Source <a href={source}>bento-rs @ {revision.slice(0,8)}<ArrowUpRight size={14}/></a></div>
+      <nav class="pagination" aria-label="More pages">
+        {prev && <a href={href(prev.slug)}><small><ArrowLeft size={15}/> Previous</small>{prev.title}</a>}
+        {next && <a href={href(next.slug)} class="next"><small>Next <ArrowRight size={15}/></small>{next.title}</a>}
+      </nav>
+    </main>
+    <aside id="rail" class="rail" aria-label="Page navigation">
+      {toc.length > 0 && <>
+        <div class="rail-title"><List size={16} aria-hidden="true" /> On this page</div>
+        <nav class="toc" aria-label="On this page">
+          {toc.map(({id, text, level}) => <a href={'#' + id} class:list={[level, { endpoint: /^(GET|POST|PUT|DELETE|PATCH) /.test(text) }]}>{text.replace('/api/v1/', '/')}</a>)}
+        </nav>
+      </>}
+      <div class="related">
+        <a href={mdPath}><FileText size={15}/> Markdown <ArrowUpRight size={13}/></a>
+        <a href="/llms.txt"><Sparkles size={15}/> llms.txt <ArrowUpRight size={13}/></a>
+        <a href={source}><ArrowUpRight size={15}/> View source</a>
+      </div>
+    </aside>
+  </div>
+  {article.includes('class="diagram"') && <dialog id="diagram-modal" aria-label="Expanded diagram">
+    <form method="dialog"><button>Close diagram</button></form>
+    <div tabindex="0" role="region" aria-label="Diagram"></div>
+  </dialog>}
+</Site>
+<script>
+  const zoom = document.querySelector<HTMLDialogElement>('#diagram-modal');
+  if (zoom) {
+    document.querySelectorAll<HTMLButtonElement>('.zoom').forEach(button => {
+      button.onclick = () => {
+        const svg = button.querySelector('svg')!;
+        zoom.querySelector('div')!.append(svg);
+        zoom.showModal();
+        zoom.onclose = () => button.prepend(svg);
+      };
+    });
+    zoom.onclick = e => { if (e.target === zoom) zoom.close(); };
+  }
+  const panels = document.querySelectorAll<HTMLButtonElement>('.doc-mobile button');
+  const actions = document.querySelector<HTMLDetailsElement>('#copy-menu')!;
+  function syncPanels(current?: HTMLButtonElement) {
+    panels.forEach(button => {
+      const el = document.getElementById(button.getAttribute('aria-controls')!)!;
+      const open = button === current && !el.classList.contains('expanded');
+      button.setAttribute('aria-expanded', String(open));
+      el.classList.toggle('expanded', open);
+    });
+  }
+  panels.forEach(button => button.onclick = () => syncPanels(button));
+  document.addEventListener('click', e => {
+    const target = e.target as Element;
+    if (!target.closest('#copy-menu summary')) actions.open = false;
+    if (!target.closest('.doc-mobile')) syncPanels();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      actions.open = false;
+      syncPanels();
+    }
+  });
+  const sidebar = document.querySelector<HTMLElement>('#side')!;
+  const active = sidebar.querySelector<HTMLElement>('[aria-current]')!;
+  if (active.offsetTop > sidebar.clientHeight - 70) sidebar.scrollTop = active.offsetTop - sidebar.clientHeight / 2;
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('.toc a')];
+  const headings = links.map(a => document.getElementById(a.hash.slice(1))!);
+  let selected = -1;
+  function updateHeading() {
+    const pos = Math.max(0, headings.findLastIndex(h => h.getBoundingClientRect().top < 166));
+    if (pos === selected || !links[pos]) return;
+    selected = pos;
+    links.forEach((el, i) => {
+      if (i === pos) el.setAttribute('aria-current', 'location');
+      else el.removeAttribute('aria-current');
+    });
+    const rail = links[pos].closest<HTMLElement>('.rail')!;
+    if (links[pos].offsetTop < rail.scrollTop + 25 || links[pos].offsetTop > rail.scrollTop + rail.clientHeight - 50) {
+      rail.scrollTop = links[pos].offsetTop - rail.clientHeight / 2;
+    }
+  }
+  updateHeading();
+  document.addEventListener('scroll', updateHeading, { passive: true });
+  const filter = document.querySelector<HTMLInputElement>('#filter-variables');
+  if (filter) {
+    const rows = document.querySelectorAll<HTMLTableRowElement>('.prose tbody tr');
+    const count = document.createElement('small');
+    count.setAttribute('aria-live', 'polite');
+    filter.after(count);
+    filter.oninput = () => {
+      const q = filter.value.toLowerCase().trim();
+      let total = 0;
+      rows.forEach(row => {
+        row.hidden = !row.textContent?.toLowerCase().includes(q);
+        if (!row.hidden) total++;
+      });
+      count.textContent = q ? total + ' matches' : '';
+    };
+  }
+</script>

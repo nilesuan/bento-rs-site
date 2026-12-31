@@ -1,0 +1,130 @@
+---
+import { getImage } from 'astro:assets';
+import { Menu, Moon, Sun, X, Sparkles, Search, CornerDownLeft, BookOpen } from '@lucide/astro';
+import Brand from '../components/Brand.astro';
+import GitHub from '../components/GitHub.astro';
+import { links, repo, site, release, revision } from '../lib/source';
+import bento from '../assets/bento.png';
+import '@fontsource-variable/geist';
+import '@fontsource-variable/jetbrains-mono';
+import '../styles/base.css';
+
+interface Props {
+  title: string;
+  description: string;
+  markdown?: string;
+  noindex?: boolean;
+}
+const { title, description, markdown = '/llms.txt', noindex } = Astro.props;
+const canonical = new URL(Astro.url.pathname, site).href;
+const social = await getImage({src: bento, width: 1100, format: 'png'});
+const featured = [
+  ['Quickstart', '/docs/'], ['Add a module', '/guides/add-a-module/'],
+  ['Configuration', '/docs/configuration/'], ['REST and GraphQL', '/api/'], ['Work with AI agents', '/ai/'],
+];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
+    {!noindex && <link rel="canonical" href={canonical} />}
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <link rel="alternate" type="text/markdown" href={new URL(markdown, site).href} />
+    <link rel="describedby" type="text/plain" href={site + '/llms.txt'} />
+    <link rel="sitemap" href="/sitemap.xml" />
+    <noscript>
+      <style is:inline>
+        [data-search], #menu-toggle, #theme, .doc-mobile, .page-actions, .filter, .snippet-bar button,
+        .agent-link button, .zoom span { display:none !important }
+        @media (max-width:800px) {
+          .mast { position:static }
+          .nav-inner { height:auto; flex-wrap:wrap; padding:10px 0 }
+          .nav-links { display:flex; position:static; order:3; padding:0; width:100%; flex-wrap:wrap; box-shadow:none; border:0; gap:0 16px }
+          .nav-links a { font-size:14px; height:32px }
+          .docs-shell .side { display:block; position:static; max-height:none; border:0; padding:15px 0 }
+          .side .side-group { margin:0 }
+          .side .side-group h2, .side .revision { display:none }
+          .side .side-group a { display:inline-block; font-size:13px; padding:5px 8px }
+        }
+      </style>
+    </noscript>
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:site_name" content="bento-rs" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL(social.src, site).href} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline>
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem('bento-theme') ||
+          (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="mast">
+      <div class="wrap nav-inner">
+        <Brand />
+        <nav class="nav-links" id="navigation" aria-label="Main">
+          {links.map(link => <a href={link.href} aria-current={Astro.url.pathname.startsWith(link.href) ? 'page' : undefined}>
+            {link.href === '/ai/' && <Sparkles aria-hidden="true" size={16} />} {link.title}
+          </a>)}
+        </nav>
+        <div class="nav-end">
+          <button class="search-trigger" aria-label="Search docs" aria-haspopup="dialog" data-search>
+            <Search size={17} aria-hidden="true" />
+            <span>Search docs</span><kbd>⌘ K</kbd>
+          </button>
+          <a href={repo} class="square nav-github" aria-label="bento-rs on GitHub"><GitHub size={22}/></a>
+          <span class="nav-divider"></span>
+          <button class="square" id="theme" aria-label="Toggle color theme" title="Toggle color theme">
+            <Moon class="light-only" size={20} aria-hidden="true" />
+            <Sun class="dark-only" size={21} aria-hidden="true" />
+          </button>
+          <button class="square" id="menu-toggle" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation">
+            <Menu size={22} class="open-icon" /><X size={22} class="close-icon" />
+          </button>
+        </div>
+      </div>
+    </header>
+    <slot />
+    <footer class="site-footer">
+      <div class="wrap footer-inner">
+        <div>
+          <Brand />
+          <p>Open source under the <a href={repo + '/blob/main/LICENSE'}>MIT license</a>.</p>
+        </div>
+        <nav aria-label="Resources">
+          <a href="/docs/">Docs</a><a href="/guides/">Guides</a><a href="/api/">API reference</a>
+          <a href="/ai/">AI tools</a><a href="/llms.txt">llms.txt</a>
+          <a href={repo}>GitHub</a>
+        </nav>
+        <small>Docs built from <a href={repo + '/tree/' + revision}>{revision.slice(0,8)}</a> · <a href={repo + '/releases/tag/' + release}>{release}</a></small>
+      </div>
+    </footer>
+    <dialog id="search-modal" aria-label="Search the documentation">
+      <div class="search-box">
+        <Search size={21} aria-hidden="true" />
+        <input type="search" id="search-query" autocomplete="off" placeholder="Search docs, guides and APIs…" aria-label="Search query" autofocus />
+        <button id="close-search" aria-label="Close search"><kbd>Esc</kbd></button>
+      </div>
+      <div id="search-scroll">
+        <div class="search-label" aria-live="polite">Jump to</div>
+        <div id="results">
+          {featured.map(([title, target]) => <a href={target}><BookOpen size={16} />{title}</a>)}
+        </div>
+      </div>
+      <div class="search-help">↑ ↓ Navigate <span><CornerDownLeft size={13} /> Open</span></div>
+    </dialog>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script>
+      import '../lib/client';
+    </script>
+  </body>
+</html>

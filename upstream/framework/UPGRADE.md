@@ -1,0 +1,51 @@
+# Upgrade a project to a newer Bento
+
+What each release of Bento asks of a project that takes it as packages, the newest release first. It is for the person who upgrades a project, and for an agent that does it for them. Each release has it in its package `bento-framework`.
+
+**`cargo bento update` does the work.** Run it in the project, once everything there is committed. It goes to the newest release that one deploy can take the project to. It raises Bento's packages, makes the changes that a program can make, brings what is new into the files that `cargo bento new` wrote and into the packages that the project took over, and prints the sections below of the releases that it passes. It commits nothing. Read what it changed, settle the conflicts that it left, do what the sections say, run the checks, and commit all of it together. It also finishes an upgrade that something else began, such as `cargo update` or Dependabot: until then, the project's checks fail wherever that upgrade asks for something.
+
+**How to read a section.** It names the oldest release that one deploy takes a project here from. Then it says that there is nothing to do, or has a heading for each thing that the release asks of a project: how likely that is to matter, what to search the project for, and what to do with what you find. Where the search finds nothing, there is nothing to do for it. Do the sections in turn, the oldest first.
+
+**By hand,** an upgrade takes these steps:
+
+1. Read `release` under `[workspace.metadata.bento]` in the root `Cargo.toml`: the project's files are of that release. What the sections after it ask is yours to do, up to the release that you go to.
+2. In the root `Cargo.toml`, give every package of Bento's the tag of the release that you go to. Where Bento's own `Cargo.toml` has an incompatible version of a crate that the project uses too, such as axum, raise that one with them.
+3. Do what each of those sections asks. Then compare the files that `cargo bento new` wrote with those of a new project made from that release, and take what is new.
+4. If the project took a package over, bring what changed in it between the two tags into the copy, and give the copy the version of the release.
+5. Write that release as `release` under `[workspace.metadata.bento]`, run the checks, and commit all of it together.
+
+**A release may be more than one deploy away.** While a deploy runs, the old release and the new one work on one database, which the new one has migrated already, and a migration may take away what a much older release still reads. So go to the newest release whose section names yours, or an older one, deploy it everywhere, and go on from there. `cargo bento update` stops at that release too, and in the project's CI `cargo xtask migrations` refuses to go further.
+
+**An advisory may name the releases on the way.** Only the newest release gets a security fix. So a project that is some deploys behind passes releases that the advisory still names, and `cargo deny` fails on each. Add the advisory to `ignore`, under `[advisories]` in the project's `deny.toml`, with the release that fixes it as the reason and a day by which you will be there. Take it out with the upgrade to that release:
+
+```toml
+ignore = [
+    { id = "RUSTSEC-2027-0001", reason = "fixed in Bento 0.7.1, one deploy further", expiry = "2027-02-01" },
+]
+```
+
+**While Bento is not on crates.io,** Cargo takes it from its repository, by the tag of a release. It never moves a tag, so `cargo update` brings no release of Bento, not even a fix. And no advisory reaches a project: `cargo deny` and Dependabot match one only to packages from crates.io. Watch the [releases](https://github.com/nilesuan/bento-rs/releases) and the [security advisories](https://github.com/nilesuan/bento-rs/security/advisories) of the repository instead.
+
+## 0.5.0
+
+One deploy takes a project here from 0.4.0 or later.
+
+This is the first release that a project can take as packages. A project that is a copy of Bento's repository moves to them once: make a new project with `cargo bento new`, and move the modules of your own there.
+
+### Encrypt and sign what the database holds already
+
+- **Likely to matter:** to a project whose database holds accounts from before 0.5.0: one made from a commit of `main` before that was out, or one that was a copy of Bento's repository and keeps its database. One made from 0.5.0 has nothing to do. Only what the server encrypted or signed itself counts from now on, everyone's address and name included, and it does not start on a database that holds anything else: it says that a column "has values that are not encrypted", or that a table "has rows that are not signed".
+- **Search for:** nothing in the project, but for each database that its server has run on: the one that `docker compose` starts on your machine, and any that you deployed to.
+- **Do:** set `APP_ENCRYPTION_KEY`, if it is not set yet, to what `openssl rand -base64 48` prints. Where the data may go, `docker compose down --volumes` leaves you an empty database. Otherwise set `APP_ENCRYPTION=both` in the environment, and start the server with it. See with `cargo run -p server -- admins` that nobody is an admin who should not be, since the next command signs what is there. Run `cargo run -p server -- keys rotate --all`, also with that setting, and then start the server without it. [Bento's guide](https://github.com/nilesuan/bento-rs/blob/main/docs/guides/encrypt-sensitive-data.md#2-bring-a-database-that-was-used-without-encryption) says how to do that while an older version still runs.
+
+### Let no crate bring the library ring
+
+- **Likely to matter:** to a project that was made from a commit of `main` before 0.5.0 was out, and to one whose own crates bring ring, as sqlx's feature `tls-rustls` and lettre's `tokio1-rustls-tls` do. The program now asks Postgres first for a key exchange that no quantum computer is known to undo, and ring has none. So `cargo deny` refuses ring from now on. And as soon as one crate has sqlx use it, every connection to Postgres does, which the test `postgres_is_asked_first_for_a_post_quantum_key_exchange` refuses.
+- **Search for:** what `cargo tree --target all --invert ring` prints. No crate brings ring if there is "nothing to print".
+- **Do:** see which crate asks for it with `cargo tree --target all --edges features --invert rustls`, right under `rustls feature "ring"`, and have it use aws-lc-rs instead. For sqlx, `tls-rustls-ring-native-roots` becomes `tls-rustls-aws-lc-rs-native-roots`, which trusts the same authorities, and `tls-rustls`, `tls-rustls-ring` and `tls-rustls-ring-webpki` become `tls-rustls-aws-lc-rs`. `cargo bento update` has done that in the root `Cargo.toml`, unless you had changed the entry. For lettre, `tokio1-rustls-tls` becomes `aws-lc-rs`, `tokio1-rustls` and `webpki-roots`. A crate that cannot do without ring may keep it: the comment in `deny.toml` says what to name there. [Bento's guide](https://github.com/nilesuan/bento-rs/blob/main/docs/guides/run-the-image.md#2-run-it-with-docker) says what the database needs.
+
+### Give no command a word that it does not take
+
+- **Likely to matter:** hardly. `serve` and `work` passed over whatever followed them, such as `--port 9000`, and `grant-role`, `attach-policy` and `detach-policy` over a third word. Each refuses it now, so a deployment that starts the program with such a word does not start.
+- **Search for:** `serve`, `work` and those three, wherever the program is started: a container's `command` or `args`, a service file, a script.
+- **Do:** take out what follows `serve` or `work`, and the third word of the others. What it was meant to set may have an environment variable, such as `APP_PORT`.

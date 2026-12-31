@@ -1,0 +1,131 @@
+---
+import { Image } from 'astro:assets';
+import { ArrowRight, ArrowUpRight, ChevronRight, FingerprintPattern, KeyRound, Flag, Mail, Files, ListChecks, RotateCcwClock, UserRound, Package, Terminal } from '@lucide/astro';
+import Site from '../layouts/Site.astro';
+import GitHub from '../components/GitHub.astro';
+import Illustration from '../components/Illustration.astro';
+import { snippet } from '../lib/markdown';
+import { repo, release, version, revision } from '../lib/source';
+import box from '../assets/bento.png';
+import '../styles/home.css';
+
+const highlights = [
+  { kind: 'layers', title: 'Modular by design', description: 'Each module owns its code and data. Keep what you need and replace the rest.', link: '/docs/architecture/' },
+  { kind: 'api', title: 'REST & GraphQL', description: 'Both APIs share the same types, business logic, and permission checks.', link: '/api/' },
+  { kind: 'ai', title: 'Built for AI agents', description: 'Give Codex, Claude, or ChatGPT project rules, Markdown docs, and checks they can run.', link: '/ai/' },
+];
+const examples = [
+  { title: 'Run locally', lang: 'sh', name: 'Terminal', code: [
+      'git clone https://github.com/nilesuan/bento-rs.git', 'cd bento-rs', '',
+      'cp .env.example .env',
+      'echo "AUTH_JWT_SECRET=$(openssl rand -base64 48)" >> .env',
+      'echo "APP_ENCRYPTION_KEY=$(openssl rand -base64 48)" >> .env', '',
+      'docker compose up -d', 'cargo run -p server',
+    ].join('\n') },
+  { title: 'REST', lang: 'sh', name: 'Sign up over REST', code: `curl -i http://localhost:8080/api/v1/auth/sign-up \\
+  -H 'Content-Type: application/json' \\
+  -d '{
+    "name": "Ada",
+    "email": "ada@example.com",
+    "password": "correct horse battery staple"
+  }'` },
+  { title: 'GraphQL', lang: 'graphql', name: 'Sign up in GraphiQL', code: `mutation {
+  signUp(input: {
+    name: "Ada",
+    email: "ada@example.com",
+    password: "correct horse battery staple"
+  }) {
+    userId
+    emailVerified
+  }
+}` },
+];
+const modules = [
+  [FingerprintPattern, 'Identity', 'Accounts, sessions, and external providers', '/docs/security/'],
+  [KeyRound, 'Access', 'Policies, groups, and roles', '/docs/security/#what-they-may-do'],
+  [Flag, 'Features', 'Gradual rollouts and feature flags', '/docs/features/'],
+  [Mail, 'Notifications', 'Email delivery with retries', '/docs/notifications/'],
+  [Files, 'Files', 'Local storage and S3 uploads', '/docs/files/'],
+  [ListChecks, 'Jobs', 'Background workers and queues', '/docs/jobs/'],
+  [RotateCcwClock, 'Audit', 'A record of who changed what', '/api/audit/'],
+  [UserRound, 'Users', 'Profiles you can extend', '/api/users/'],
+  [Package, 'Orders', 'An example to replace with your own', '/api/orders/'],
+] as const;
+---
+<Site title="bento-rs — Rust APIs, out of the box." description="An open-source Rust framework for REST and GraphQL. Get accounts, access policies, background jobs and file storage in a single modular binary.">
+  <main id="main">
+    <section class="hero">
+      <div class="wrap hero-inner">
+        <div class="intro">
+          <a class="version" href={repo + (release === 'v' + version ? '/releases/tag/' + release : '/tree/' + revision)}>
+            <span><i></i>v{version}</span> {release === 'v' + version ? 'Release notes' : 'On main'} <ChevronRight size={15} aria-hidden="true"/>
+          </a>
+          <h1>Rust APIs,<br/><em>out of the box.</em></h1>
+          <p>An open-source framework for building REST and GraphQL APIs in Rust. Get authentication, access control, and background jobs in one binary.</p>
+          <div class="hero-buttons">
+            <a class="button primary" href="/docs/">Get started <ArrowRight size={19} stroke-width="2.2" aria-hidden="true" /></a>
+            <a class="button" href={repo}><GitHub size={20} /> View on GitHub</a>
+          </div>
+        </div>
+        <div class="art">
+          <Image src={box} widths={[480, 720, 960, 1260]} sizes="(max-width: 760px) 90vw, (max-width: 1360px) 46vw, 625px"
+            alt="A smiling orange crab in a bento box with sushi and a terminal keycap" loading="eager" fetchpriority="high"
+            format="webp" quality={91} />
+        </div>
+      </div>
+    </section>
+    <section class="highlights" aria-label="Why Bento">
+      <div class="wrap feature-row">
+        {highlights.map(h => <a href={h.link} class="feature">
+          <Illustration kind={h.kind} />
+          <h2>{h.title} <ArrowUpRight size={18} aria-hidden="true" /></h2>
+          <p>{h.description}</p>
+        </a>)}
+      </div>
+    </section>
+    <section class="wrap demo">
+      <div>
+        <span class="eyebrow"><Terminal size={18} aria-hidden="true" /> Quickstart</span>
+        <h2>Run your first API.</h2>
+        <p>Start with Rust and Docker. Bento applies the migrations, starts its workers, and serves both APIs on port 8080.</p>
+        <a class="text-link" href="/docs/">Read the quickstart <ArrowRight size={17}/></a>
+      </div>
+      <div class="samples">
+        <div role="tablist" aria-label="Code examples">
+          {examples.map((e,i) => <button role="tab" id={'tab-' + i} aria-controls={'example-' + i} tabindex={i === 0 ? 0 : -1} aria-selected={i === 0}>{e.title}</button>)}
+        </div>
+        {examples.map((e,i) => <div role="tabpanel" id={'example-' + i} aria-labelledby={'tab-' + i} hidden={i !== 0} set:html={snippet(e.code, e.lang, e.name)} />)}
+      </div>
+    </section>
+    <section class="wrap module-section">
+      <div class="section-row">
+        <h2>What’s in the box?</h2>
+        <a class="text-link" href="/guides/add-a-module/">Add your own module <ArrowRight size={16}/></a>
+      </div>
+      <div class="module-grid">
+        {modules.map(([Icon, title, text, path]) =>
+          <a href={path}><Icon size={22} aria-hidden="true" /><div><h3>{title}</h3><p>{text}</p></div><ArrowUpRight size={17} aria-hidden="true" /></a>
+        )}
+      </div>
+    </section>
+  </main>
+</Site>
+<script>
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+  function activate(index: number) {
+    tabs.forEach((tab, i) => {
+      tab.setAttribute('aria-selected', String(i === index));
+      tab.tabIndex = i === index ? 0 : -1;
+      document.getElementById('example-' + i)!.hidden = i !== index;
+    });
+    tabs[index].focus();
+  }
+  tabs.forEach((tab, i) => {
+    tab.onclick = () => activate(i);
+    tab.onkeydown = e => {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        activate((i + tabs.length + (e.key === 'ArrowLeft' ? -1 : 1)) % tabs.length);
+      }
+    };
+  });
+</script>

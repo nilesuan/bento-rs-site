@@ -1,0 +1,11 @@
+node_modules/
+.astro/
+dist/
+.wrangler/
+.env
+.env.*
+.dev.vars*
+.DS_Store
+test-results/
+playwright-report/
+banners/

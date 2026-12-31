@@ -1,0 +1,11 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "bento-rs-redirect",
+  "compatibility_date": "2026-12-31",
+  "workers_dev": false,
+  "routes": [{ "pattern": "bento-rs.com", "custom_domain": true }],
+  "assets": {
+    "directory": "./public",
+    "html_handling": "none"
+  }
+}

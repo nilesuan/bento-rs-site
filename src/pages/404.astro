@@ -1,0 +1,21 @@
+---
+import Site from '../layouts/Site.astro';
+---
+<Site title="Page not found · bento-rs" description="Find a page in the Bento developer documentation." noindex>
+  <main id="main" class="wrap">
+    <code>404</code>
+    <h1>Page not found</h1>
+    <p>Try searching for a guide, command, or API endpoint.</p>
+    <div>
+      <button class="button primary" data-search>Search docs</button>
+      <a class="button" href="/docs/">Quickstart</a>
+    </div>
+  </main>
+</Site>
+<style>
+  main { min-height:65vh; display:grid; align-content:center; justify-items:center; gap:20px; text-align:center }
+  code { color:var(--hot) }
+  h1 { font-size:clamp(40px, 6vw, 78px); letter-spacing:-.06em }
+  p { color:var(--text) }
+  div { display:flex; gap:12px }
+</style>
