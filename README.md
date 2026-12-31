@@ -67,23 +67,13 @@ npm run deploy
 
 ### Publish from the framework repository
 
-Use [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) on the existing `bento-rs-site` Worker. The trigger watches `nilesuan/bento-rs`, production branch `main`, all paths. Disable previews. Only the public website template is cloned from `nilesuan/bento-rs-site`. No Cloudflare credentials belong in either Git repository.
+The [Publish documentation workflow](https://github.com/nilesuan/bento-rs/actions/workflows/docs-site.yml) runs on pushes to `nilesuan/bento-rs`’s `main` branch. It can also be started from the Actions tab on `main` to retry a deployment. The workflow pins the website source from this repository by its full Git commit. Update `SITE_COMMIT` in the upstream workflow to adopt site design or build-tool changes. Content comes from the triggering Rust commit on every build.
 
-Use the repository root and Node 24 (`NODE_VERSION=24`). The production build command is
+The job uses Node 24, `npm ci`, `npm run build:docs` and `npm run deploy:built`. `BENTO_SHA` identifies the triggering commit. Just before publication, `scripts/check-source.mjs` compares the built AI index, the imported revision, the push and GitHub’s current `main`. An outdated job stops. The previous deployment stays live if validation fails.
 
-```sh
-git clone --depth 1 --branch main https://github.com/nilesuan/bento-rs-site.git .site && cd .site && npm ci && npm run build:docs
-```
+The `bento-rs.dev` GitHub environment permits deployments from `main` only. Its `CLOUDFLARE_ACCOUNT_ID` variable and `CLOUDFLARE_API_TOKEN` secret are available to the deploy step. Use a [Worker-scoped token](https://developers.cloudflare.com/workers/authorization/) for `bento-rs-site` only. The custom domains and the separate redirect are already provisioned. No secret goes into the site, the repository or a pull request.
 
-The deploy command is
-
-```sh
-cd .site && npm run deploy:built
-```
-
-The importer checks `WORKERS_CI_COMMIT_SHA` against the Rust commit. Immediately before publishing, `scripts/check-source.mjs` compares the resulting AI index, the manifest, the push and GitHub's current `main`. A superseded build stops. Check the latest build log if a new guide, anchor or schema change fails validation. The previous deployment stays live until a successful publish.
-
-A change to the site repository takes effect on the next upstream push. Use `npm run deploy` here to publish site changes immediately. To reproduce the GitHub banners from the site's artwork and fonts, run `npm run banners` with Playwright Chromium installed. The resulting PNGs in `banners/` go in Bento's `docs/assets/`.
+To reproduce the GitHub banners from the site's artwork and fonts, run `npm run banners` with Playwright Chromium installed. The resulting PNGs in `banners/` go in Bento's `docs/assets/`.
 
 ### Redirect bento-rs.com
 

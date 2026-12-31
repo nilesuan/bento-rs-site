@@ -6,8 +6,8 @@ import { dirname, join } from 'node:path';
 
 const url = 'https://github.com/nilesuan/bento-rs.git';
 const [local, ref] = process.argv.slice(2);
-const expected = process.env.WORKERS_CI_COMMIT_SHA || process.env.BENTO_SHA;
-if (process.env.WORKERS_CI_BRANCH && process.env.WORKERS_CI_BRANCH !== 'main') {
+const expected = process.env.BENTO_SHA;
+if (expected && process.env.GITHUB_REF && process.env.GITHUB_REF !== 'refs/heads/main') {
   throw new Error('Only main can publish documentation.');
 }
 if (local && (!ref || expected)) throw new Error('For offline imports supply a checkout and a revision, outside CI.');
