@@ -16,7 +16,7 @@
     "test:browser": "playwright test",
     "banners": "node scripts/banners.mjs",
     "build:docs": "npm run sync && npm run check && npm test",
-    "deploy:built": "node scripts/check-source.mjs && wrangler deploy --strict",
+    "deploy:built": "node scripts/publish.mjs",
     "deploy": "npm run build:docs && npm run deploy:built",
     "deploy:redirect": "wrangler deploy --config redirect/wrangler.jsonc"
   },

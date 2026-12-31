@@ -1,5 +1,5 @@
 {
-  "revision": "6d4be7dba37e7f7f9888d8adf694d61ead320895",
+  "revision": "c1a7fae358f8706c50c3b0a18a09b3a630c57c38",
   "version": "0.5.0",
   "rustVersion": "1.95.0",
   "release": "v0.5.0",
@@ -20,10 +20,6 @@
     "AGENTS.md",
     "cargo-bento/AGENTS.md",
     "docs/AGENTS.md",
-    "docs/assets/connect-app-dark.png",
-    "docs/assets/connect-app-light.png",
-    "docs/assets/graphiql-dark.png",
-    "docs/assets/graphiql-light.png",
     "docs/guides/add-a-module.md",
     "docs/guides/add-a-use-case.md",
     "docs/guides/cache-what-a-module-reads.md",
@@ -48,6 +44,8 @@
     "modules/notifications/AGENTS.md",
     "server/AGENTS.md",
     "shared/AGENTS.md",
-    "xtask/AGENTS.md"
+    "xtask/AGENTS.md",
+    "docs/assets/connect-app-dark.png",
+    "docs/assets/connect-app-light.png"
   ]
 }

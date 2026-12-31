@@ -27,15 +27,20 @@ try {
   const version = workspace.match(/^version\s*=\s*"([^"]+)"/m)?.[1];
   const rustVersion = workspace.match(/^rust-version\s*=\s*"([^"]+)"/m)?.[1];
   if (!version || !rustVersion) throw new Error('Missing workspace version or Rust version');
+  const paths = git('ls-tree', '-r', '--name-only', revision).split('\n');
   const files = [
     'LICENSE', 'docs/architecture.md', 'docs/conventions.md', 'docs/decide-first.md',
     'docs/testing.md', 'docs/adr/README.md', 'docs/commands.md', 'docs/glossary.md',
     'docs/whats-included.md', 'framework/UPGRADE.md', 'server/openapi.json', 'server/schema.graphql',
-    ...git('ls-tree', '-r', '--name-only', revision).split('\n').filter(path =>
-      /^docs\/guides\/[a-z0-9-]+\.md$/.test(path) || /(^|\/)AGENTS\.md$/.test(path)
-      || /^docs\/assets\/[a-z0-9-]+\.png$/.test(path)),
+    ...paths.filter(path => /^docs\/guides\/[a-z0-9-]+\.md$/.test(path) || /(^|\/)AGENTS\.md$/.test(path)),
   ];
   const snapshot = new Map(files.map(path => [path, read(path)]));
+  const articles = files.filter(path => path.endsWith('.md')).map(path => snapshot.get(path).toString()).join('\n');
+  for (const path of paths.filter(p => /^docs\/assets\/[a-z0-9-]+\.png$/.test(p))) {
+    if (!articles.includes(path.slice('docs/'.length))) continue;
+    files.push(path);
+    snapshot.set(path, read(path));
+  }
   // Avoid importing Rust instructions as active instructions for the site project.
   const target = path => join('upstream', path.replace('AGENTS.md', 'instructions.md'));
   const previous = JSON.parse(readFileSync('upstream/source.json', 'utf8')).files;
